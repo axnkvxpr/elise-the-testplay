@@ -12,11 +12,12 @@ Nothing has to be uploaded, connected or configured after you download it. The s
 | `src/game/` | The game: scenes, cutscenes and the title screen (New Game, Continue Game, Options) |
 | `src/game/sim/` | The rules (movement, doors, closet, story) and each room's walkable grid |
 | `src/game/sim/save.ts`, `src/game/saveStore.ts` | Saving: what a save holds and when one is taken, and the code that keeps it in the browser |
-| `src/game/assets.ts` | The one list of every model and picture the game loads |
+| `src/game/assets.ts` | The one list of every model, picture and sound the game loads |
 | `src/game/DEV-HOOKS.md` | The test ids and live state a check of the running game can use |
 | `public/models/` | All 3D models (`.glb`): the three Elise outfits, the cashier, the four rooms, the title scene, her little brother (`brother.glb`) and the cutscenes (`opening_scene.glb`, `fridge_scene.glb`, `closet_scene.glb`, `hug_scene.glb`) |
 | `public/outfits/` | The three outfit pictures shown in the closet |
 | `public/title/` | The "Elise Quest" title image the game shows |
+| `public/sounds/` | All sound files (`.mp3`): the house music (`bgm_01.mp3`) and the door (`door_open.mp3`) |
 | `source-assets/` | Original artwork that the game does not load directly (`title.png`) |
 | `scripts/` | The tools that prepare a model for the game: `bake_room_grid.py` (a room's walkable grid), `bake_breast_weights.py` (character models), `strip_cutscene_room.mjs` (cutscene files) |
 | `src/test/` | Tests for the rules, and a check that every file in `assets.ts` is in `public/` and under 10 MB |
@@ -42,7 +43,7 @@ bun run build    # a production build
 
 ## Import it into Lovable
 
-Give the repository's address to Lovable (or use Import project → Upload code with the ZIP). The models and pictures are plain files under `public/`, so they are served as they are: there is nothing to upload to storage and no asset to re-create. Copy the repository as it is and install the packages.
+Give the repository's address to Lovable (or use Import project → Upload code with the ZIP). The models, pictures and sounds are plain files under `public/`, so they are served as they are: there is nothing to upload to storage and no asset to re-create. Copy the repository as it is and install the packages.
 
 Notes for the agent doing the import:
 

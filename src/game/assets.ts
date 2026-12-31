@@ -35,3 +35,9 @@ export const brotherModel = file("/models/brother.glb");
 export const outfitPajamas = file("/outfits/outfit_pajamas.webp");
 export const outfitSwimsuit = file("/outfits/outfit_swimsuit.webp");
 export const outfitCasual = file("/outfits/outfit_casual.webp");
+
+// Sounds
+// Loops while she is in the house (bedroom, living room, washroom).
+export const houseMusic = file("/sounds/bgm_01.mp3");
+// Played each time a door is gone through.
+export const doorSound = file("/sounds/door_open.mp3");

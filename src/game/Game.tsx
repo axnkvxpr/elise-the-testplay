@@ -34,6 +34,8 @@ import {
 import { ROOM_SCALE, type RoomId } from "./sim/collision";
 import { DOORS, DOOR_HOLD_SECONDS, canUseDoor, createDoorHold, doorAt, goThroughDoor, stepDoorHold, type DoorHold } from "./sim/door";
 import { ringDoorbell } from "./doorbell";
+import { playDoor, setHouseMusic, soundState } from "./sound";
+import { houseMusicIn } from "./sim/sound";
 import { stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/player";
 import { SAVE_EVERY_MS, canSave, newGame, restoreSave, takeSave, type SaveData } from "./sim/save";
 import { writeSave } from "./saveStore";
@@ -331,7 +333,7 @@ function Player({ game, outfit }: { game: GameState; outfit: OutfitId }) {
     gl.compile(rig.model, camera, world);
     game.loaded.player = true;
     if (import.meta.env.DEV) {
-      Object.assign(window, { __game: { state: game, model: rig.model, mixer: rig.mixer, jiggle: rig.jiggle } });
+      Object.assign(window, { __game: { state: game, model: rig.model, mixer: rig.mixer, jiggle: rig.jiggle, sound: soundState } });
     }
     return () => {
       rig.mixer.stopAllAction();
@@ -875,6 +877,12 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
+  // The house music plays while she is in the house, from the moment the game shows.
+  useEffect(() => {
+    setHouseMusic(ready && houseMusicIn(room));
+  }, [ready, room]);
+  useEffect(() => () => setHouseMusic(false), []);
+
   // After the closing clip the screen fades to black; she is back in her new outfit when it clears.
   const [changing, setChanging] = useState(false);
   const closetFade = (dark: boolean) => {
@@ -884,6 +892,7 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
 
   // Aly goes out by the front door: the screen dips dark as it does for any door, and she is gone when it clears.
   const friendExit = () => {
+    playDoor();
     setTravel(true);
     timers.current.push(setTimeout(() => setTravel(false), DOOR_FADE_MS));
   };
@@ -902,6 +911,7 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
       return;
     }
     game.travelling = true;
+    playDoor();
     setTravel(true);
     timers.current.push(
       setTimeout(() => {

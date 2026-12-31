@@ -35,8 +35,8 @@ import {
 import { ROOM_SCALE, type RoomId } from "./sim/collision";
 import { DOORS, DOOR_HOLD_SECONDS, canUseDoor, createDoorHold, doorAt, goThroughDoor, stepDoorHold, type DoorHold } from "./sim/door";
 import { ringDoorbell } from "./doorbell";
-import { playCloset, playDoor, setHouseMusic, soundState } from "./sound";
-import { houseMusicIn } from "./sim/sound";
+import { playCloset, playDoor, setMusic, soundState } from "./sound";
+import { musicIn } from "./sim/sound";
 import { stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/player";
 import { SAVE_EVERY_MS, canSave, newGame, restoreSave, takeSave, type SaveData } from "./sim/save";
 import { writeSave } from "./saveStore";
@@ -881,11 +881,11 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  // The house music plays while she is in the house, from the moment the game shows.
+  // Each place has its music: the house's in her home, the store's in the store, from the moment the game shows.
   useEffect(() => {
-    setHouseMusic(ready && houseMusicIn(room));
+    setMusic(ready ? musicIn(room) : null);
   }, [ready, room]);
-  useEffect(() => () => setHouseMusic(false), []);
+  useEffect(() => () => setMusic(null), []);
 
   // After the closing clip the screen fades to black; she is back in her new outfit when it clears.
   const [changing, setChanging] = useState(false);

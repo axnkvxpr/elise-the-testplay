@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { houseMusicIn } from "@/game/sim/sound";
+import { musicIn } from "@/game/sim/sound";
 
-describe("the house music", () => {
-  it("plays in every room of the house", () => {
-    expect(houseMusicIn("bedroom")).toBe(true);
-    expect(houseMusicIn("living")).toBe(true);
-    expect(houseMusicIn("washroom")).toBe(true);
+describe("the music", () => {
+  it("is the house music in every room of the house", () => {
+    expect(musicIn("bedroom")).toBe("house");
+    expect(musicIn("living")).toBe("house");
+    expect(musicIn("washroom")).toBe("house");
   });
 
-  it("stops at the store", () => {
-    expect(houseMusicIn("store")).toBe(false);
+  it("is the store music in the store", () => {
+    expect(musicIn("store")).toBe("store");
   });
 });

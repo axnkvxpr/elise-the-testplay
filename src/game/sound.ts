@@ -1,6 +1,7 @@
-// The recorded sounds: the house music, the doors and the closet. The files are in `public/sounds`, listed in `assets.ts`.
+// The recorded sounds: the music, the doors and the closet. The files are in `public/sounds`, listed in `assets.ts`.
 // Every call quietly does nothing where the browser has no sound or has not yet allowed it.
-import { closetCloseSound, closetOpenSound, doorSound, houseMusic } from "./assets";
+import { closetCloseSound, closetOpenSound, doorSound, houseMusic, storeMusic } from "./assets";
+import type { MusicId } from "./sim/sound";
 
 /** How loud each sound plays, 0 to 1. */
 export const MUSIC_VOLUME = 0.35;
@@ -9,57 +10,70 @@ export const CLOSET_VOLUME = 0.7;
 /** How long the music takes to fade in or out. */
 export const MUSIC_FADE_MS = 600;
 
-let music: HTMLAudioElement | null = null;
-let wanted = false;
+const MUSIC_FILES: Record<MusicId, string> = { house: houseMusic.url, store: storeMusic.url };
+const FADE_STEP_MS = 30;
+
+const tracks: Partial<Record<MusicId, HTMLAudioElement>> = {};
+let wanted: MusicId | null = null;
 let fade: ReturnType<typeof setInterval> | null = null;
+let listening = false;
 let doorPlays = 0;
 const closetPlays = { open: 0, close: 0 };
 
 function start(): void {
-  if (!music || !wanted || document.hidden) return;
+  const el = wanted && tracks[wanted];
+  if (!el || document.hidden) return;
   // Browsers refuse sound before the first click or key press: try again on the next one.
-  music.play().catch(() => {
-    const retry = () => start();
-    window.addEventListener("pointerdown", retry, { once: true });
-    window.addEventListener("keydown", retry, { once: true });
+  el.play().catch(() => {
+    window.addEventListener("pointerdown", start, { once: true });
+    window.addEventListener("keydown", start, { once: true });
   });
 }
 
-function fadeTo(target: number): void {
-  if (!music) return;
-  if (fade) clearInterval(fade);
-  const el = music;
-  const step = MUSIC_VOLUME / (MUSIC_FADE_MS / 30);
-  fade = setInterval(() => {
-    const next =
-      target > el.volume ? Math.min(target, el.volume + step) : Math.max(target, el.volume - step);
-    el.volume = next;
-    if (next !== target) return;
-    if (fade) clearInterval(fade);
+// Each step moves every track towards its level: the wanted one up, the others down to silence and a pause.
+function fadeStep(): void {
+  const step = MUSIC_VOLUME / (MUSIC_FADE_MS / FADE_STEP_MS);
+  let moving = false;
+  for (const id of Object.keys(tracks) as MusicId[]) {
+    const el = tracks[id];
+    if (!el) continue;
+    const target = id === wanted ? MUSIC_VOLUME : 0;
+    if (el.volume !== target) {
+      el.volume =
+        target > el.volume
+          ? Math.min(target, el.volume + step)
+          : Math.max(target, el.volume - step);
+      moving = true;
+    } else if (target === 0 && !el.paused) el.pause();
+  }
+  if (!moving && fade) {
+    clearInterval(fade);
     fade = null;
-    if (target === 0) el.pause();
-  }, 30);
+  }
 }
 
 function onVisibility(): void {
-  if (!music) return;
-  if (document.hidden) music.pause();
+  if (document.hidden) for (const el of Object.values(tracks)) el.pause();
   else start();
 }
 
-/** Turn the house music on or off; it fades, loops, and goes on from where it stopped. */
-export function setHouseMusic(on: boolean): void {
-  if (on === wanted) return;
-  wanted = on;
+/** Play this music, or none; tracks fade into each other, loop, and go on from where they stopped. */
+export function setMusic(id: MusicId | null): void {
+  if (id === wanted) return;
+  wanted = id;
   try {
-    if (on && !music) {
-      music = new Audio(houseMusic.url);
-      music.loop = true;
-      music.volume = 0;
-      document.addEventListener("visibilitychange", onVisibility);
+    if (id && !tracks[id]) {
+      const el = new Audio(MUSIC_FILES[id]);
+      el.loop = true;
+      el.volume = 0;
+      tracks[id] = el;
     }
-    if (on) start();
-    fadeTo(on ? MUSIC_VOLUME : 0);
+    if (!listening) {
+      document.addEventListener("visibilitychange", onVisibility);
+      listening = true;
+    }
+    start();
+    fade ??= setInterval(fadeStep, FADE_STEP_MS);
   } catch {
     // No sound on this device.
   }
@@ -88,17 +102,12 @@ function playOnce(url: string, volume: number): void {
 }
 
 /** For checks of the running game: what is playing now. */
-export function soundState(): {
-  musicWanted: boolean;
-  musicPlaying: boolean;
-  musicVolume: number;
-  doorPlays: number;
-  closetPlays: { open: number; close: number };
-} {
+export function soundState() {
+  const el = wanted ? tracks[wanted] : undefined;
   return {
-    musicWanted: wanted,
-    musicPlaying: music !== null && !music.paused,
-    musicVolume: music?.volume ?? 0,
+    music: wanted,
+    musicPlaying: el !== undefined && !el.paused,
+    musicVolume: el?.volume ?? 0,
     doorPlays,
     closetPlays: { ...closetPlays },
   };

@@ -39,6 +39,8 @@ export const outfitCasual = file("/outfits/outfit_casual.webp");
 // Sounds
 // Loops while she is in the house (bedroom, living room, washroom).
 export const houseMusic = file("/sounds/bgm_01.mp3");
+// Loops while she is in the store.
+export const storeMusic = file("/sounds/store_bgm.mp3");
 // Played each time a door is gone through.
 export const doorSound = file("/sounds/door_open.mp3");
 // The closet doors, 0.5 s into the opening and the closing clip.

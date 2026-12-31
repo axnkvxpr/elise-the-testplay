@@ -40,7 +40,8 @@ import { musicIn } from "./sim/sound";
 import { stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/player";
 import { SAVE_EVERY_MS, canSave, newGame, restoreSave, takeSave, type SaveData } from "./sim/save";
 import { writeSave } from "./saveStore";
-import { moveAxes, type ControlScheme } from "./sim/controls";
+import { moveInput, type ControlScheme, type Stick } from "./sim/controls";
+import { TouchControls } from "./TouchControls";
 import { readControls, writeControls } from "./settingsStore";
 import { PauseMenu } from "./PauseMenu";
 import {
@@ -180,6 +181,8 @@ const ROOM_LIGHTS: Record<RoomId, { key: [number, number, number]; fill: [number
 interface GameState {
   player: PlayerState;
   keys: Set<string>;
+  /** The on-screen joystick's tilt (phones and tablets); zero when it is not touched. */
+  stick: Stick;
   /** The keys that walk her, as picked in Options. */
   controls: ControlScheme;
   /** True while the pause screen is up: nothing in the game moves on. */
@@ -480,10 +483,7 @@ function Stepper({
     if (game.wardrobe) game.wardrobe.visible = !closetScene;
     // She stands still while a door opens, while she is talking, during a cutscene and while Aly walks out.
     const locked = game.travelling || game.story.line !== null || scene || friendLeaving(game.friend) || phoneBusy(game.story) || tidyBusy(game.story);
-    const input = locked ? { fwd: 0, strafe: 0, sprint: false } : {
-      ...moveAxes(k, game.controls),
-      sprint: k.has("ShiftLeft") || k.has("ShiftRight"),
-    };
+    const input = locked ? { fwd: 0, strafe: 0, sprint: false } : moveInput(k, game.controls, game.stick);
     if (tidy === "walking") walkAlong(game.player, tidyPath.current, dt);
     else if (tidy === "bell" || tidy === "talking") turnToward(game.player, FRONT_DOOR, dt);
     else stepPlayer(game.player, input, game.camYaw, dt);
@@ -640,6 +640,7 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
     () => ({
       ...(save ? restoreSave(save) : newGame()),
       keys: new Set(),
+      stick: { x: 0, y: 0 },
       controls: readControls(),
       paused: false,
       camPitch: 0.28,
@@ -867,7 +868,10 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
     game.loaded.openingScene = true;
   }, [game]);
 
-  const dragging = useRef(false);
+  // The finger or mouse button turning the camera, and where it was last.
+  const dragging = useRef<{ id: number; x: number; y: number } | null>(null);
+  // Phones and tablets get a joystick and an E button; they also appear at the first touch on any other screen.
+  const [touch, setTouch] = useState(() => window.matchMedia("(any-pointer: coarse)").matches);
   // Picture quality follows the device's measured frame time; 0 is the full look.
   const [quality, setQuality] = useState(0);
   const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO) * (QUALITY_SCALES[quality] ?? 1);
@@ -963,21 +967,32 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
       ref={wrap}
       className="fixed inset-0 cursor-grab touch-none select-none bg-background active:cursor-grabbing"
       onContextMenu={(e) => e.preventDefault()}
+      onPointerDownCapture={(e) => {
+        if (e.pointerType === "touch") setTouch(true);
+      }}
       onPointerDown={(e) => {
-        dragging.current = true;
+        if (dragging.current) return; // one finger turns the camera at a time
+        dragging.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
-      onPointerUp={() => {
-        dragging.current = false;
+      onPointerUp={(e) => {
+        if (dragging.current?.id === e.pointerId) dragging.current = null;
       }}
-      onPointerCancel={() => {
-        dragging.current = false;
+      onPointerCancel={(e) => {
+        if (dragging.current?.id === e.pointerId) dragging.current = null;
       }}
       onPointerMove={(e) => {
-        if (!dragging.current || game.story.opening !== null || game.story.fridgeScene !== null || game.closet.phase !== "closed" || friendBusy(game.friend)) return;
-        game.camYaw -= e.movementX * LOOK_SENSITIVITY;
+        const drag = dragging.current;
+        if (!drag || drag.id !== e.pointerId) return;
+        // Measured from the last position, not movementX: touch screens do not all report that.
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        if (game.story.opening !== null || game.story.fridgeScene !== null || game.closet.phase !== "closed" || friendBusy(game.friend)) return;
+        game.camYaw -= dx * LOOK_SENSITIVITY;
         game.camPitch = THREE.MathUtils.clamp(
-          game.camPitch + e.movementY * LOOK_SENSITIVITY,
+          game.camPitch + dy * LOOK_SENSITIVITY,
           -0.1,
           1.1,
         );
@@ -1217,6 +1232,7 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
           </div>
         </div>
       )}
+      {touch && ready && !paused && !line && !closetOpen && <TouchControls stick={game.stick} />}
       {paused && <PauseMenu controls={controls} onControls={pickControls} onResume={() => setPaused(false)} onQuit={onQuit} />}
       {quests.length > 0 && (
         <div

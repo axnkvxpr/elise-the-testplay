@@ -17,7 +17,7 @@ Nothing has to be uploaded, connected or configured after you download it. The s
 | `public/models/` | All 3D models (`.glb`): the three Elise outfits, the cashier, the four rooms, the title scene, her little brother (`brother.glb`) and the cutscenes (`opening_scene.glb`, `fridge_scene.glb`, `closet_scene.glb`, `hug_scene.glb`) |
 | `public/outfits/` | The three outfit pictures shown in the closet |
 | `public/title/` | The "Elise Quest" title image the game shows |
-| `public/sounds/` | All sound files (`.mp3`): the house music (`bgm_01.mp3`) and the door (`door_open.mp3`) |
+| `public/sounds/` | All sound files (`.mp3`): the house music (`bgm_01.mp3`), the door (`door_open.mp3`) and the closet doors (`closet_open.mp3`, `closet_close.mp3`) |
 | `source-assets/` | Original artwork that the game does not load directly (`title.png`) |
 | `scripts/` | The tools that prepare a model for the game: `bake_room_grid.py` (a room's walkable grid), `bake_breast_weights.py` (character models), `strip_cutscene_room.mjs` (cutscene files) |
 | `src/test/` | Tests for the rules, and a check that every file in `assets.ts` is in `public/` and under 10 MB |

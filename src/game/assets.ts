@@ -41,3 +41,6 @@ export const outfitCasual = file("/outfits/outfit_casual.webp");
 export const houseMusic = file("/sounds/bgm_01.mp3");
 // Played each time a door is gone through.
 export const doorSound = file("/sounds/door_open.mp3");
+// The closet doors, 0.5 s into the opening and the closing clip.
+export const closetOpenSound = file("/sounds/closet_open.mp3");
+export const closetCloseSound = file("/sounds/closet_close.mp3");

@@ -8,6 +8,7 @@ import {
   canOpenCloset,
   chooseOutfit,
   closeCloset,
+  closetSoundDue,
   createCloset,
   openCloset,
   stepCloset,
@@ -71,5 +72,45 @@ describe("the bedroom closet", () => {
     run(c, 0.3);
     expect(c.phase).toBe("closed");
     expect(canOpenCloset(c, "bedroom", 1.7, -1.0)).toBe(true);
+  });
+});
+
+describe("the closet door sounds", () => {
+  const run = (c: ReturnType<typeof createCloset>, seconds: number) => {
+    const heard: { at: number; sound: string }[] = [];
+    for (let i = 0; i < Math.round(seconds * 60); i++) {
+      const before = c.t;
+      stepCloset(c, 1 / 60);
+      const sound = closetSoundDue(c, before);
+      if (sound) heard.push({ at: c.t, sound });
+    }
+    return heard;
+  };
+
+  it("plays the opening sound once, 0.5 s into the opening clip", () => {
+    const c = createCloset();
+    c.phase = "opening";
+    const heard = run(c, 5);
+    expect(heard).toHaveLength(1);
+    expect(heard[0]!.sound).toBe("open");
+    expect(heard[0]!.at).toBeCloseTo(0.5, 1);
+  });
+
+  it("plays the closing sound once, 0.5 s into the closing clip", () => {
+    const c = createCloset();
+    c.phase = "closing";
+    const heard = run(c, 5);
+    expect(heard).toHaveLength(1);
+    expect(heard[0]!.sound).toBe("close");
+    expect(heard[0]!.at).toBeCloseTo(0.5, 1);
+  });
+
+  it("is silent before 0.5 s and while the closet is closed or open", () => {
+    const c = createCloset();
+    expect(run(c, 2)).toHaveLength(0);
+    c.phase = "opening";
+    expect(run(c, 0.4)).toHaveLength(0);
+    c.phase = "open";
+    expect(run(c, 2)).toHaveLength(0);
   });
 });

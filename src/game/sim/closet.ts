@@ -105,3 +105,16 @@ export function closeCloset(c: Closet): boolean {
   c.t = 0;
   return true;
 }
+
+/** How far into each closet clip its door sound starts. */
+export const CLOSET_SOUND_SECONDS = 0.5;
+
+/**
+ * The door sound due on this step, given the clip time before it: "open" 0.5 s into the opening
+ * clip, "close" 0.5 s into the closing one, each once. A clip skipped earlier than that stays silent.
+ */
+export function closetSoundDue(c: Closet, tBefore: number): "open" | "close" | null {
+  if (!closetClipPlaying(c)) return null;
+  if (tBefore >= CLOSET_SOUND_SECONDS || c.t < CLOSET_SOUND_SECONDS) return null;
+  return c.phase === "opening" ? "open" : "close";
+}

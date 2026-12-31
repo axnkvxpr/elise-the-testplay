@@ -30,11 +30,12 @@ import {
   openCloset,
   skipCloset,
   stepCloset,
+  closetSoundDue,
 } from "./sim/closet";
 import { ROOM_SCALE, type RoomId } from "./sim/collision";
 import { DOORS, DOOR_HOLD_SECONDS, canUseDoor, createDoorHold, doorAt, goThroughDoor, stepDoorHold, type DoorHold } from "./sim/door";
 import { ringDoorbell } from "./doorbell";
-import { playDoor, setHouseMusic, soundState } from "./sound";
+import { playCloset, playDoor, setHouseMusic, soundState } from "./sound";
 import { houseMusicIn } from "./sim/sound";
 import { stepPlayer, turnToward, walkAlong, type PlayerState } from "./sim/player";
 import { SAVE_EVERY_MS, canSave, newGame, restoreSave, takeSave, type SaveData } from "./sim/save";
@@ -431,7 +432,10 @@ function Stepper({
     if (frames.current >= 3 && stepOpening(game.story, Math.min(rawDelta, 0.25))) onTalk();
     const openingScene = game.story.opening !== null;
     if (stepFridgeScene(game.story, Math.min(rawDelta, 0.25))) onFridgeOpen();
+    const closetT = game.closet.t;
     if (stepCloset(game.closet, Math.min(rawDelta, 0.25))) onClosetOpen();
+    const closetSound = closetSoundDue(game.closet, closetT);
+    if (closetSound) playCloset(closetSound);
     if (game.closet.phase !== closetPhase.current) {
       if (game.closet.phase === "fading") onClosetFade(true);
       else if (closetPhase.current === "fading") onClosetFade(false);

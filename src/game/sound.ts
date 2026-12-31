@@ -1,10 +1,11 @@
-// The recorded sounds: the house music and the door. The files are in `public/sounds`, listed in `assets.ts`.
+// The recorded sounds: the house music, the doors and the closet. The files are in `public/sounds`, listed in `assets.ts`.
 // Every call quietly does nothing where the browser has no sound or has not yet allowed it.
-import { doorSound, houseMusic } from "./assets";
+import { closetCloseSound, closetOpenSound, doorSound, houseMusic } from "./assets";
 
 /** How loud each sound plays, 0 to 1. */
 export const MUSIC_VOLUME = 0.35;
 export const DOOR_VOLUME = 0.7;
+export const CLOSET_VOLUME = 0.7;
 /** How long the music takes to fade in or out. */
 export const MUSIC_FADE_MS = 600;
 
@@ -12,6 +13,7 @@ let music: HTMLAudioElement | null = null;
 let wanted = false;
 let fade: ReturnType<typeof setInterval> | null = null;
 let doorPlays = 0;
+const closetPlays = { open: 0, close: 0 };
 
 function start(): void {
   if (!music || !wanted || document.hidden) return;
@@ -29,7 +31,8 @@ function fadeTo(target: number): void {
   const el = music;
   const step = MUSIC_VOLUME / (MUSIC_FADE_MS / 30);
   fade = setInterval(() => {
-    const next = target > el.volume ? Math.min(target, el.volume + step) : Math.max(target, el.volume - step);
+    const next =
+      target > el.volume ? Math.min(target, el.volume + step) : Math.max(target, el.volume - step);
     el.volume = next;
     if (next !== target) return;
     if (fade) clearInterval(fade);
@@ -65,9 +68,19 @@ export function setHouseMusic(on: boolean): void {
 /** The door: played once each time one is gone through. */
 export function playDoor(): void {
   doorPlays++;
+  playOnce(doorSound.url, DOOR_VOLUME);
+}
+
+/** The closet doors opening or closing. */
+export function playCloset(which: "open" | "close"): void {
+  closetPlays[which]++;
+  playOnce((which === "open" ? closetOpenSound : closetCloseSound).url, CLOSET_VOLUME);
+}
+
+function playOnce(url: string, volume: number): void {
   try {
-    const el = new Audio(doorSound.url);
-    el.volume = DOOR_VOLUME;
+    const el = new Audio(url);
+    el.volume = volume;
     void el.play().catch(() => {});
   } catch {
     // No sound on this device.
@@ -75,6 +88,18 @@ export function playDoor(): void {
 }
 
 /** For checks of the running game: what is playing now. */
-export function soundState(): { musicWanted: boolean; musicPlaying: boolean; musicVolume: number; doorPlays: number } {
-  return { musicWanted: wanted, musicPlaying: music !== null && !music.paused, musicVolume: music?.volume ?? 0, doorPlays };
+export function soundState(): {
+  musicWanted: boolean;
+  musicPlaying: boolean;
+  musicVolume: number;
+  doorPlays: number;
+  closetPlays: { open: number; close: number };
+} {
+  return {
+    musicWanted: wanted,
+    musicPlaying: music !== null && !music.paused,
+    musicVolume: music?.volume ?? 0,
+    doorPlays,
+    closetPlays: { ...closetPlays },
+  };
 }

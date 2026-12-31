@@ -1,23 +1,45 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Game } from "@/game/Game";
+import { TitleScreen } from "@/game/TitleScreen";
+import { loadingAnimation } from "@/game/assets";
+import { clearSave, readSave } from "@/game/saveStore";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Elise Quest" },
+      { name: "description", content: "Walk around a cosy bedroom as Elise in this small 3D game." },
+      { property: "og:title", content: "Elise Quest" },
+      { property: "og:description", content: "Walk around a cosy bedroom as Elise in this small 3D game." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Home() {
+  // Dev builds: ?play skips the title screen, for checks of the game itself.
+  const [playing, setPlaying] = useState<"new" | "continue" | null>(() => (import.meta.env.DEV && new URLSearchParams(window.location.search).has("play") ? "new" : null));
+  // The progress saved in this browser, if any. This page is never drawn on the server, so it can be read at once.
+  const [save] = useState(readSave);
+  // Fetch the loading animation while the title shows, so it plays the moment a game is started.
+  useEffect(() => {
+    const img = new Image();
+    img.src = loadingAnimation.url;
+  }, []);
+  // Quit loads the page afresh: the title screen comes back with the progress just saved, and no ?play.
+  if (playing) return <Game save={playing === "continue" ? save : null} onQuit={() => window.location.assign(window.location.pathname)} />;
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <TitleScreen
+      hasSave={save !== null}
+      onNewGame={() => {
+        clearSave();
+        setPlaying("new");
+      }}
+      onContinue={() => setPlaying("continue")}
+    />
   );
 }

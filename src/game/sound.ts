@@ -1,6 +1,7 @@
 // The recorded sounds: the music, the doors and the closet. The files are in `public/sounds`, listed in `assets.ts`.
 // Every call quietly does nothing where the browser has no sound or has not yet allowed it.
 import { closetCloseSound, closetOpenSound, doorSound, houseMusic, storeMusic } from "./assets";
+import { readSfx, writeSfx } from "./settingsStore";
 import type { MusicId } from "./sim/sound";
 
 /** How loud each sound plays, 0 to 1. */
@@ -17,12 +18,28 @@ const tracks: Partial<Record<MusicId, HTMLAudioElement>> = {};
 let wanted: MusicId | null = null;
 let fade: ReturnType<typeof setInterval> | null = null;
 let listening = false;
+// The "Keep SFX" choice in Options; read from the browser the first time it is needed.
+let on: boolean | null = null;
 let doorPlays = 0;
 const closetPlays = { open: 0, close: 0 };
 
+/** True while sounds are kept on in Options. */
+export function soundsOn(): boolean {
+  on ??= readSfx();
+  return on;
+}
+
+/** Switch every sound on or off, at once, and remember it. The music goes on from where it stopped. */
+export function setSoundsOn(value: boolean): void {
+  on = value;
+  writeSfx(value);
+  if (value) start();
+  if (Object.keys(tracks).length > 0) fade ??= setInterval(fadeStep, FADE_STEP_MS);
+}
+
 function start(): void {
   const el = wanted && tracks[wanted];
-  if (!el || document.hidden) return;
+  if (!el || document.hidden || !soundsOn()) return;
   // Browsers refuse sound before the first click or key press: try again on the next one.
   el.play().catch(() => {
     window.addEventListener("pointerdown", start, { once: true });
@@ -37,7 +54,7 @@ function fadeStep(): void {
   for (const id of Object.keys(tracks) as MusicId[]) {
     const el = tracks[id];
     if (!el) continue;
-    const target = id === wanted ? MUSIC_VOLUME : 0;
+    const target = id === wanted && soundsOn() ? MUSIC_VOLUME : 0;
     if (el.volume !== target) {
       el.volume =
         target > el.volume
@@ -92,6 +109,7 @@ export function playCloset(which: "open" | "close"): void {
 }
 
 function playOnce(url: string, volume: number): void {
+  if (!soundsOn()) return;
   try {
     const el = new Audio(url);
     el.volume = volume;
@@ -105,6 +123,7 @@ function playOnce(url: string, volume: number): void {
 export function soundState() {
   const el = wanted ? tracks[wanted] : undefined;
   return {
+    on: soundsOn(),
     music: wanted,
     musicPlaying: el !== undefined && !el.paused,
     musicVolume: el?.volume ?? 0,

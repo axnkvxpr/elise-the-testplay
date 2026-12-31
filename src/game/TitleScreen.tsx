@@ -4,6 +4,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { titleModel, titleLogo } from "./assets";
 import { ControlsOption } from "./ControlsOption";
+import { SfxOption } from "./SfxOption";
 import type { ControlScheme } from "./sim/controls";
 import { readControls, writeControls } from "./settingsStore";
 
@@ -161,6 +162,7 @@ export function TitleScreen({
             <h2 className="text-center text-2xl font-bold">Options</h2>
             <div data-testid="options-content" className="min-h-48 pt-4">
               <ControlsOption value={controls} onChange={pickControls} />
+              <SfxOption />
             </div>
             <button
               type="button"

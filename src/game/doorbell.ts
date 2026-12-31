@@ -1,4 +1,6 @@
 // The doorbell: two soft chime notes ("ding-dong") made in the browser, so there is no sound file to load.
+import { soundsOn } from "./sound";
+
 let ctx: AudioContext | null = null;
 
 function chime(audio: AudioContext, freq: number, at: number, length: number): void {
@@ -20,8 +22,9 @@ function chime(audio: AudioContext, freq: number, at: number, length: number): v
   }
 }
 
-/** Ring once. Does nothing where the browser has no sound. */
+/** Ring once. Does nothing where the browser has no sound, or with sounds switched off. */
 export function ringDoorbell(): void {
+  if (!soundsOn()) return; // "Keep SFX" is unticked in Options
   try {
     ctx ??= new AudioContext();
     if (ctx.state === "suspended") void ctx.resume();

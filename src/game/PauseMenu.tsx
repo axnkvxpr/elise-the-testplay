@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ControlsOption } from "./ControlsOption";
+import { LookOption } from "./LookOption";
 import { SfxOption } from "./SfxOption";
 import type { ControlScheme } from "./sim/controls";
 
@@ -38,6 +39,7 @@ export function PauseMenu({
           <>
             <div data-testid="pause-options-content" className="pt-4 pb-2">
               <ControlsOption value={controls} onChange={onControls} />
+              <LookOption />
               <SfxOption />
             </div>
             <button

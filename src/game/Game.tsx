@@ -42,7 +42,8 @@ import { SAVE_EVERY_MS, canSave, newGame, restoreSave, takeSave, type SaveData }
 import { writeSave } from "./saveStore";
 import { moveInput, type ControlScheme, type Stick } from "./sim/controls";
 import { TouchControls } from "./TouchControls";
-import { readControls, writeControls } from "./settingsStore";
+import { readControls, readLook, writeControls } from "./settingsStore";
+import { lookKind, lookRate } from "./sim/look";
 import { PauseMenu } from "./PauseMenu";
 import {
   CASHIER,
@@ -111,7 +112,6 @@ const CAM_MAX_DISTANCE = 5;
 const ZOOM_SENSITIVITY = 0.0015;
 const CAM_LOOK_HEIGHT = 1.1;
 const CAM_FOLLOW = 8;
-const LOOK_SENSITIVITY = 0.005;
 const FADE = 0.25;
 const MAX_PIXEL_RATIO = 1.5; // sharper than this costs frame time and hardly shows
 const TYPE_MS = 32; // one more letter of dialogue this often
@@ -990,9 +990,11 @@ export function Game({ save = null, onQuit }: { save?: SaveData | null; onQuit: 
         drag.x = e.clientX;
         drag.y = e.clientY;
         if (game.story.opening !== null || game.story.fridgeScene !== null || game.closet.phase !== "closed" || friendBusy(game.friend)) return;
-        game.camYaw -= dx * LOOK_SENSITIVITY;
+        // The speed picked in Options: a finger and a mouse each have their own.
+        const rate = lookRate(readLook(lookKind(e.pointerType)));
+        game.camYaw -= dx * rate;
         game.camPitch = THREE.MathUtils.clamp(
-          game.camPitch + dy * LOOK_SENSITIVITY,
+          game.camPitch + dy * rate,
           -0.1,
           1.1,
         );
